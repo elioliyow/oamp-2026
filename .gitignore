@@ -4,7 +4,7 @@ CLAUDE.md
 
 run.bat
 /src/
-.env/
+.env
 /oamp_venv/
 __pycache__/
 *.pyc
@@ -12,6 +12,14 @@ testing_tts.py
 TTS_TEST/
 agents.md
 *.log
+
+#files and folder
+sine_wave.py
+run_oamp.sh
+tesmodel.py
+generate_bgm_preview.py
+MODEL/onnx/
+regen_audio_check.py
 
 ### CircuitPython ###
 .Trashes
@@ -320,3 +328,25 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+# Face recognition — data biometrik/tautan lokal, jangan di-commit
+data/
+*.corrupt-*
+
+# Host Mode: database faceprint & kunci — JANGAN di-commit
+*.db
+*.db-wal
+*.db-shm
+.env
+_backup_before_*/
+
+# Central Biometric Host: sertifikat & KUNCI PRIVAT TLS — jangan di-commit
+certs/
+*.key
+*.pem
+
+.env.*
+!.env.example
+_backup_before_*/
+guest.json
+results/training_*.json
