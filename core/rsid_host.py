@@ -42,7 +42,8 @@ from core.face_service_errors import FaceDeviceError
 
 HintCb = Callable[[str], None]
 
-_REQUIRED_METHODS = ("extract_faceprints_for_enroll", "extract_faceprints_for_auth", "match_faceprints")
+_REQUIRED_METHODS = ("extract_faceprints_for_enroll",
+                     "extract_faceprints_for_auth", "match_faceprints")
 _INT_LIST_FIELDS = ("adaptive_descriptor_nomask", "adaptive_descriptor_withmask",
                     "enroll_descriptor", "reserved")
 
@@ -71,7 +72,7 @@ def dict_to_faceprints(mod, d: dict):
         fp.features_type = ftype(value)
     fp.flags = int(d["flags"])
     for k in _INT_LIST_FIELDS:
-        setattr(fp, k, list(d[k]))
+        setattr(fp, k, [0] * len(d[k]) if k == "reserved" else list(d[k]))
     return fp
 
 
@@ -106,7 +107,8 @@ def element_dict_to_faceprints_dict(mod, d: dict) -> dict:
     try:
         ft = mod.FaceprintsType(int(d["features_type"]))
     except ValueError as e:
-        raise FaceDeviceError(f"features_type {d['features_type']} bukan anggota FaceprintsType") from e
+        raise FaceDeviceError(
+            f"features_type {d['features_type']} bukan anggota FaceprintsType") from e
     return {
         "version": int(d["version"]),
         "features_type": {"name": str(ft.name), "value": int(getattr(ft, "value", ft))},
@@ -157,7 +159,8 @@ def call_with_handlers(fn, handlers: dict, what: str):
     sig = parse_signature(fn)
     if sig is None:
         # Docstring tak terbaca: pakai keyword yang terbukti dipakai authenticate()/enroll() di F455 ini.
-        kwargs = {k: v for k, v in handlers.items() if k in ("on_result", "on_hint", "on_progress")}
+        kwargs = {k: v for k, v in handlers.items() if k in (
+            "on_result", "on_hint", "on_progress")}
         return fn(**kwargs)
     kwargs = {}
     for name, has_default in sig:
@@ -216,7 +219,8 @@ def describe_structure(obj, depth: int = 0) -> str:
     if _is_seq(obj):
         try:
             n = len(obj)
-            first = describe_structure(obj[0], depth + 1) if n and depth < 2 else ""
+            first = describe_structure(
+                obj[0], depth + 1) if n and depth < 2 else ""
         except Exception:
             n, first = "?", ""
         return f"{t}[{n}]" + (f" of {first}" if first else "")
@@ -225,7 +229,8 @@ def describe_structure(obj, depth: int = 0) -> str:
     parts = []
     for name in _public_attrs(obj):
         try:
-            parts.append(f"{name}: {describe_structure(getattr(obj, name), depth + 1)}")
+            parts.append(
+                f"{name}: {describe_structure(getattr(obj, name), depth + 1)}")
         except Exception:
             parts.append(f"{name}: ?")
     return f"{t}{{{', '.join(parts)}}}" if parts else t
@@ -243,8 +248,10 @@ class RsidHostBackend(RealSenseBackend):
     def connect(self) -> None:
         super().connect()
         # Fail-fast: pastikan API Host Mode memang ada pada binding yang terpasang.
-        missing = [m for m in _REQUIRED_METHODS if not callable(getattr(self._dev, m, None))]
-        missing += [n for n in ("Faceprints", "FaceprintsType") if not hasattr(self._rsid, n)]
+        missing = [m for m in _REQUIRED_METHODS if not callable(
+            getattr(self._dev, m, None))]
+        missing += [n for n in ("Faceprints", "FaceprintsType")
+                    if not hasattr(self._rsid, n)]
         if missing:
             self.disconnect()
             raise FaceDeviceError(
@@ -320,7 +327,8 @@ class RsidHostBackend(RealSenseBackend):
             return ("timeout" if flag.get("timeout") else "cancelled"), None
         if name == "Success":
             if "el" not in result:
-                raise FaceDeviceError(result.get("error", "Perangkat sukses tanpa hasil scan"))
+                raise FaceDeviceError(result.get(
+                    "error", "Perangkat sukses tanpa hasil scan"))
             if for_enroll:
                 return "ok", element_dict_to_faceprints_dict(self._rsid, result["el"])
             return "ok", result["el"]
@@ -340,7 +348,8 @@ class RsidHostBackend(RealSenseBackend):
         self._require()
         new = dict_to_element(self._rsid, scanned)
         existing = dict_to_faceprints(self._rsid, stored)
-        updated = dict_to_faceprints(self._rsid, stored)      # out-param; mulai dari salinan tersimpan
+        # out-param; mulai dari salinan tersimpan
+        updated = dict_to_faceprints(self._rsid, stored)
         try:
             res = self._dev.match_faceprints(new, existing, updated)
         except Exception as e:
@@ -422,5 +431,6 @@ class MockHostBackend:
         self.calls["match"] += 1
         ok = scanned["features"] == stored["enroll_descriptor"]
         self.last_match_score = 1.0 if ok else 0.0
-        upd = dict(stored, version=stored["version"] + 1) if (ok and self.update_on_match) else None
+        upd = dict(stored, version=stored["version"] +
+                   1) if (ok and self.update_on_match) else None
         return ok, upd
